@@ -31,9 +31,9 @@ def catmull_rom_spline(points, samples_per_segment=10):
 class Track:
     """Holds centerline, inner/outer walls, checkpoints, and start pose."""
 
-    def __init__(self, name="oval"):
+    def __init__(self, name="oval", seed=None):
         self.name = name
-        control_points, self.width = self._get_layout(name)
+        control_points, self.width = self._get_layout(name, seed=seed)
         self.centerline = catmull_rom_spline(control_points, samples_per_segment=10)
         self.num_points = len(self.centerline)
 
@@ -60,7 +60,32 @@ class Track:
         self.start_angle = float(np.arctan2(self.tangents[0, 1], self.tangents[0, 0]))
 
     @staticmethod
-    def _get_layout(name):
+    def _generate_random_layout(seed=None):
+        """Generates a unique, non-intersecting closed circuit using polar harmonics."""
+        rng = np.random.default_rng(seed)
+        n_ctrl = 14
+        angles = np.linspace(0, 2 * np.pi, n_ctrl, endpoint=False)
+
+        # Combine 3 smooth sine waves so corners are varied but never pinch
+        a2, p2 = rng.uniform(0.06, 0.16), rng.uniform(0, 2 * np.pi)
+        a3, p3 = rng.uniform(0.06, 0.14), rng.uniform(0, 2 * np.pi)
+        a4, p4 = rng.uniform(0.02, 0.08), rng.uniform(0, 2 * np.pi)
+
+        r_mod = (
+            1.0
+            + a2 * np.sin(2 * angles + p2)
+            + a3 * np.sin(3 * angles + p3)
+            + a4 * np.sin(4 * angles + p4)
+        )
+        r_mod = np.clip(r_mod, 0.65, 1.25)
+
+        cx, cy = 500.0, 355.0
+        rx, ry = 330.0, 210.0
+        pts = [(cx + rx * r * np.cos(a), cy + ry * r * np.sin(a)) for a, r in zip(angles, r_mod)]
+        return pts, 82.0
+
+    @staticmethod
+    def _get_layout(name, seed=None):
         if name == "oval":
             # Stage 1: Wide, forgiving oval for learning basic steering and throttle
             pts = [
@@ -72,38 +97,41 @@ class Track:
             return pts, 115.0
 
         elif name == "circuit":
-            # Stage 2: Sweeping corners + inward bend
+            # Stage 2: Sweeping corners + smooth inward bend (no wall pinch)
             pts = [
-                (220, 130), (520, 110), (820, 160),
-                (890, 340), (760, 440), (620, 380),
-                (560, 560), (260, 580), (120, 430),
-                (140, 230),
+                (220, 130), (520, 110), (820, 150),
+                (890, 310), (800, 430), (640, 410),
+                (520, 550), (260, 580), (120, 440),
+                (130, 240),
             ]
-            return pts, 92.0
+            return pts, 90.0
 
         elif name == "chicane":
-            # Stage 3: Technical F1-style track with tight S-bends and hairpin
+            # Stage 3: Technical F1-style track with smooth S-bends
             pts = [
-                (180, 140), (380, 110), (510, 220),
-                (650, 110), (850, 160), (890, 360),
-                (740, 430), (790, 570), (540, 590),
-                (440, 440), (280, 570), (120, 480),
-                (190, 320), (110, 220),
+                (190, 150), (370, 110), (510, 200),
+                (660, 115), (840, 165), (885, 320),
+                (765, 415), (785, 555), (595, 595),
+                (445, 480), (290, 580), (135, 485),
+                (195, 345), (125, 245),
             ]
-            return pts, 76.0
+            return pts, 74.0
+
+        elif name == "random":
+            return Track._generate_random_layout(seed=seed)
 
         else:
             raise ValueError(f"Unknown track: {name}")
 
 
 if __name__ == "__main__":
-    # Visual sanity check: run `python tracks.py` and press 1, 2, 3 to inspect tracks
+    # Visual sanity check: 1=Oval, 2=Circuit, 3=Chicane, 4=New Random Track
     import pygame
 
     pygame.init()
     screen = pygame.display.set_mode((1000, 700))
-    pygame.display.set_caption("Track Preview — Press 1 (Oval), 2 (Circuit), 3 (Chicane)")
-    font = pygame.font.SysFont("consolas", 18, bold=True)
+    pygame.display.set_caption("Track Preview — 1: Oval | 2: Circuit | 3: Chicane | 4: Random")
+    font = pygame.font.SysFont("consolas", 17, bold=True)
     clock = pygame.time.Clock()
 
     track = Track("oval")
@@ -122,6 +150,8 @@ if __name__ == "__main__":
                     track = Track("circuit")
                 elif event.key == pygame.K_3:
                     track = Track("chicane")
+                elif event.key == pygame.K_4:
+                    track = Track("random")
 
         screen.fill((20, 22, 28))
 
@@ -143,7 +173,7 @@ if __name__ == "__main__":
             pygame.draw.circle(screen, (90, 180, 255), pt, 2)
         pygame.draw.line(screen, (255, 220, 60), inner[0], outer[0], 4)
 
-        info = f"TRACK: {track.name.upper()} | Width: {int(track.width)}px | Checkpoints: {track.num_points} | Wall Segments: {len(track.wall_starts)}"
+        info = f"TRACK: {track.name.upper()} | Width: {int(track.width)}px | Checkpoints: {track.num_points} | Press 1-4"
         screen.blit(font.render(info, True, (235, 240, 248)), (20, 18))
 
         pygame.display.flip()
