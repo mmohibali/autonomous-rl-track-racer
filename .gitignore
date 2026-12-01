@@ -1,0 +1,13 @@
+# Python & virtual environment
+venv/
+__pycache__/
+*.py[cod]
+
+# TensorBoard logs (large, auto-generated)
+logs/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
