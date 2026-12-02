@@ -64,7 +64,7 @@ class Track:
         """Generates a unique, non-intersecting closed circuit using polar harmonics."""
         rng = np.random.default_rng(seed)
         n_ctrl = 14
-        angles = np.linspace(0, 2 * np.pi, n_ctrl, endpoint=False)
+        angles = np.linspace(-np.pi / 2, 1.5 * np.pi, n_ctrl, endpoint=False)
 
         # Combine 3 smooth sine waves so corners are varied but never pinch
         a2, p2 = rng.uniform(0.06, 0.16), rng.uniform(0, 2 * np.pi)

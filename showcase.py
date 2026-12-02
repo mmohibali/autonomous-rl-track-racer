@@ -5,11 +5,10 @@ import torch
 from stable_baselines3 import PPO
 from env import TrackRacerEnv
 
-# Window layout: 3 columns of 500px each = 1500 x 820
-PANEL_W = 500
-PANEL_H = 820
-TRACK_AREA_H = 420
-HUD_AREA_H = 110
+PANEL_W = 420
+PANEL_H = 720
+TRACK_AREA_H = 330
+HUD_AREA_H = 100
 NN_AREA_H = 290
 WIN_W = PANEL_W * 3
 WIN_H = PANEL_H
@@ -25,7 +24,8 @@ TEXT_MUTED = (140, 150, 170)
 class LiveAgentPanel:
     """Manages one car, its PPO model, and PyTorch hooks for live neural activations."""
 
-    def __init__(self, label, model_path, accent_color, track_name="chicane", track_seed=None):
+    def __init__(self, label, model_path, accent_color, track_name="chicane", track_seed=None, deterministic=True):
+        self.deterministic = deterministic
         self.label = label
         self.accent_color = accent_color
         self.env = TrackRacerEnv(track_name=track_name, max_steps=10000)
@@ -79,7 +79,7 @@ class LiveAgentPanel:
 
     def step(self):
         self.hook_outputs.clear()
-        action, _ = self.model.predict(self.obs, deterministic=True)
+        action, _ = self.model.predict(self.obs, deterministic=self.deterministic)
         self.action = action
         self.activations = [self.obs.copy()] + list(self.hook_outputs) + [action.copy()]
 
@@ -95,9 +95,9 @@ class LiveAgentPanel:
 
 def world_to_panel(pt, x_offset):
     """Maps world coords (0..1000, 0..700) into the top area of a 500px panel."""
-    scale = 0.46
+    scale = 0.38
     px = int(x_offset + 20 + pt[0] * scale)
-    py = int(48 + pt[1] * scale)
+    py = int(42 + pt[1] * scale)
     return px, py
 
 
@@ -165,7 +165,7 @@ def draw_hud(surface, panel, x_offset, font_sm, font_md):
 
     # Steering bar (-1 left to +1 right)
     steer = float(np.clip(panel.action[0], -1.0, 1.0))
-    bar_x, bar_y, bar_w, bar_h = x_offset + 95, y_top + 42, 160, 12
+    bar_x, bar_y, bar_w, bar_h = x_offset + 82, y_top + 42, 135, 12
     surface.blit(font_sm.render("STEER", True, TEXT_MUTED), (x_offset + 20, bar_y - 2))
     pygame.draw.rect(surface, (45, 50, 62), (bar_x, bar_y, bar_w, bar_h), border_radius=4)
     mid_x = bar_x + bar_w // 2
@@ -186,7 +186,7 @@ def draw_hud(surface, panel, x_offset, font_sm, font_md):
     # Drift / Grip indicator
     drift_txt = "DRIFTING!" if drift_slip > 25 else f"GRIP ({drift_slip})"
     drift_col = (255, 190, 60) if drift_slip > 25 else TEXT_MUTED
-    surface.blit(font_md.render(drift_txt, True, drift_col), (x_offset + 285, y_top + 48))
+    surface.blit(font_md.render(drift_txt, True, drift_col), (x_offset + 235, y_top + 48))
 
 
 def draw_neural_net(surface, panel, x_offset, font_xs):
@@ -196,12 +196,7 @@ def draw_neural_net(surface, panel, x_offset, font_xs):
 
     y_start = TRACK_AREA_H + HUD_AREA_H
     area_h = NN_AREA_H - 25
-    layer_x = [
-        x_offset + 65,
-        x_offset + 190,
-        x_offset + 315,
-        x_offset + 430,
-    ]
+    layer_x = [x_offset + 55, x_offset + 158, x_offset + 262, x_offset + 365]
 
     node_positions = []
     for l_idx, acts in enumerate(panel.activations):
@@ -258,7 +253,7 @@ def main():
 
     current_track = "chicane"
     panels = [
-        LiveAgentPanel("GEN 1   (2k steps)", "models/gen_1.zip", (240, 90, 90), current_track),
+        LiveAgentPanel("GEN 1 (2k steps)", "models/gen_1.zip", (240, 90, 90), current_track, deterministic=False),
         LiveAgentPanel("GEN 100 (100k steps)", "models/gen_100.zip", (255, 195, 65), current_track),
         LiveAgentPanel("GEN 500 (500k steps)", "models/gen_500.zip", (65, 235, 150), current_track),
     ]
