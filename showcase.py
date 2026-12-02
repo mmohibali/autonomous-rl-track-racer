@@ -255,7 +255,7 @@ def main():
     panels = [
         LiveAgentPanel("GEN 1 (2k steps)", "models/gen_1.zip", (240, 90, 90), current_track, deterministic=False),
         LiveAgentPanel("GEN 100 (100k steps)", "models/gen_100.zip", (255, 195, 65), current_track),
-        LiveAgentPanel("GEN 500 (500k steps)", "models/gen_500.zip", (65, 235, 150), current_track),
+        LiveAgentPanel("GEN 500 (Final)", "models/gen_500.zip", (65, 235, 150), current_track),
     ]
 
     paused = False

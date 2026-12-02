@@ -4,6 +4,7 @@ import time
 import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
+from stable_baselines3.common.vec_env import DummyVecEnv
 from env import TrackRacerEnv
 
 
@@ -19,27 +20,25 @@ def train_curriculum(resume=False):
     start_time = time.time()
 
     if resume:
-        print("=== Resuming from models/gen_500.zip for Chicane Mastery + Domain Randomization ===")
-        env_chicane = make_vec_env(make_racer_env("chicane"), n_envs=4)
+        print("=== Resuming from models/gen_500.zip (Mixed 2x Chicane + 2x Random) ===")
+        env_mixed = DummyVecEnv([
+            make_racer_env("chicane"),
+            make_racer_env("chicane"),
+            make_racer_env("random"),
+            make_racer_env("random"),
+        ])
         model = PPO.load(
             "models/gen_500.zip",
-            env=env_chicane,
+            env=env_mixed,
             device="cpu",
             tensorboard_log="./logs/ppo_racer/",
         )
-        # Slightly lower learning rate for fine-tuning tight corners
         model.learning_rate = 1.5e-4
 
-        print("\n--- Fine-Tuning Stage 3: Chicane (+150,000 steps) ---")
-        model.learn(total_timesteps=150_000, tb_log_name="curriculum", reset_num_timesteps=False)
-        env_chicane.close()
-
-        print("\n=== Stage 4: Domain Randomization on Random Tracks (+150,000 steps) ===")
-        env_random = make_vec_env(make_racer_env("random"), n_envs=4)
-        model.set_env(env_random)
+        print("\n--- Joint Fine-Tuning: Chicane + Random (+150,000 steps) ---")
         model.learn(total_timesteps=150_000, tb_log_name="curriculum", reset_num_timesteps=False)
         model.save("models/gen_500")
-        env_random.close()
+        env_mixed.close()
     else:
         policy_kwargs = dict(
             activation_fn=torch.nn.Tanh,

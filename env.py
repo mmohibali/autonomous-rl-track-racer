@@ -134,6 +134,9 @@ class TrackRacerEnv(gym.Env):
         alignment = float(obs[12])
         speed_norm = max(0.0, self.car.v_forward / Car.MAX_SPEED)
         reward += 0.35 * speed_norm * alignment
+        # Anti-stalling / anti-reversing penalty (prevents reward-hacking by parking)
+        if self.car.v_forward < 25.0:
+            reward -= 0.25
 
         # 3. Steering smoothness penalty (reduces twitchy zig-zagging)
         reward -= 0.04 * abs(steer - self.prev_steer)
@@ -149,7 +152,7 @@ class TrackRacerEnv(gym.Env):
             reward -= 25.0
             terminated = True
         elif self.steps_since_cp > 150:
-            reward -= 10.0
+            reward -= 25.0
             truncated = True
         elif self.steps >= self.max_steps:
             truncated = True
