@@ -4,11 +4,7 @@ An end-to-end **2D Autonomous Racing Simulator & Reinforcement Learning pipeline
 
 Watch an AI driver evolve from slamming into walls at random (**Gen 1**) to threading tight F1 chicanes at **220+ km/h with controlled drifting** (**Gen 500**) — with live PyTorch neural network activations rendered in real time.
 
-PASTE_YOUR_GITHUB_MP4_LINK_HERE
-
-*(Prefer an autoplaying GIF instead? Replace the line above with `![Live Evolution Demo](assets/demo.gif)`)*
-
----
+https://github.com/user-attachments/assets/1cced6e6-2133-4c2c-8315-a1914ae467b1
 
 ## Key Engineering Highlights
 
@@ -22,7 +18,9 @@ PASTE_YOUR_GITHUB_MP4_LINK_HERE
 
 ## Training Progression & Engineering Lessons
 
-![TensorBoard Curriculum Reward Curve](assets/reward_curve.png)
+<p align="center">
+  <img src="assets/reward_curve.png" alt="TensorBoard Curriculum Reward Curve" width="700">
+</p>
 
 | Generation | Training Stage | Chicane Laps | Chicane Crashes | Driving Behavior |
 | :--- | :--- | :---: | :---: | :--- |
