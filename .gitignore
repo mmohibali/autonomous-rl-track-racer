@@ -1,7 +1,20 @@
 # Python & virtual environment
 venv/
+.venv/
 __pycache__/
 *.py[cod]
+
+# 3D Viewer (Vite / Node)
+viewer/node_modules/
+viewer/dist/
+viewer/.vite/
+
+# Videos & screen recordings (hosted via GitHub user-attachments instead)
+*.mp4
+*.mov
+*.webm
+*.mkv
+_tmp_rec/
 
 # TensorBoard logs (large, auto-generated)
 logs/
